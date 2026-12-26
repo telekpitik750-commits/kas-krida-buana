@@ -1,0 +1,238 @@
+* {
+  box-sizing: border-box;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+body {
+  margin: 0;
+  background: #f3f4f6;
+  color: #1f2937;
+  padding: 14px;
+}
+
+.container {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+h1 {
+  font-size: 1.35rem;
+  text-align: center;
+  margin: 4px 0 14px;
+}
+
+h2 {
+  font-size: 1.05rem;
+  margin: 0 0 10px;
+}
+
+h3 {
+  font-size: 0.92rem;
+  margin: 18px 0 8px;
+  color: #374151;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.card {
+  background: #fff;
+  padding: 12px 8px;
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  text-align: center;
+}
+
+.card span {
+  display: block;
+  font-size: 0.75rem;
+  color: #6b7280;
+  margin-bottom: 4px;
+}
+
+.card strong {
+  font-size: 0.9rem;
+}
+
+.card.masuk strong { color: #16a34a; }
+.card.keluar strong { color: #dc2626; }
+.card.saldo strong { color: #2563eb; }
+
+.box {
+  background: #fff;
+  padding: 15px;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  margin-bottom: 14px;
+}
+
+summary {
+  cursor: pointer;
+  font-size: 0.92rem;
+  color: #2563eb;
+}
+
+.setting-group {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.inline-form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.backup-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.member-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.chip {
+  background: #eff6ff;
+  color: #1e40af;
+  padding: 5px 10px;
+  border-radius: 99px;
+  font-size: 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chip button {
+  background: none;
+  color: #dc2626;
+  padding: 0 2px;
+  font-size: 0.85rem;
+}
+
+label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 600;
+  margin: 10px 0 4px;
+}
+
+input, select {
+  width: 100%;
+  padding: 11px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 1rem;
+  background: #fff;
+}
+
+button {
+  padding: 11px 12px;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-primary, .btn-add {
+  background: #2563eb;
+  color: #fff;
+}
+
+.btn-primary {
+  width: 100%;
+  margin-top: 14px;
+}
+
+.filter-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.action-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.btn-secondary {
+  background: #e5e7eb;
+  color: #1f2937;
+  font-size: 0.82rem;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+th, td {
+  padding: 8px 6px;
+  border-bottom: 1px solid #e5e7eb;
+  text-align: left;
+  white-space: nowrap;
+}
+
+th {
+  background: #f9fafb;
+  font-weight: 600;
+}
+
+.badge-lunas {
+  background: #dcfce7;
+  color: #15803d;
+  padding: 3px 7px;
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+.badge-kurang {
+  background: #fef3c7;
+  color: #b45309;
+  padding: 3px 7px;
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+.badge-belum {
+  background: #fee2e2;
+  color: #b91c1c;
+  padding: 3px 7px;
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+.hapus {
+  background: #fee2e2;
+  color: #dc2626;
+  padding: 5px 8px;
+  font-size: 0.75rem;
+}
+
+@media print {
+  form, details, .filter-bar, .action-bar, .hapus, th:last-child, td:last-child {
+    display: none !important;
+  }
+  body { background: #fff; padding: 0; }
+  .box { box-shadow: none; padding: 0; }
+}

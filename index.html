@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kas Krida Buana</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="container">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+      <h1 style="margin:0;">Laporan Kas Krida Buana</h1>
+      <button type="button" id="authBtn" class="btn-secondary" style="font-size:13px;">🔒 Login Bendahara</button>
+    </div>
+
+    <section class="summary">
+      <div class="card masuk"><span>Pemasukan</span><strong id="totalMasuk">Rp 0</strong></div>
+      <div class="card keluar"><span>Pengeluaran</span><strong id="totalKeluar">Rp 0</strong></div>
+      <div class="card saldo"><span>Saldo Periode</span><strong id="saldoAkhir">Rp 0</strong></div>
+    </section>
+
+    <div id="adminArea" style="display:none;">
+      <section class="box">
+        <details>
+          <summary><strong>⚙️ Pengaturan Anggota, Target & PIN</strong></summary>
+          <div class="setting-group">
+            <label for="targetIuranInput">Target Minimal Iuran Wajib / Bulan (Rp)</label>
+            <div class="inline-form">
+              <input type="number" id="targetIuranInput" min="0" step="1000" />
+              <button type="button" id="saveTargetBtn" class="btn-add">Simpan</button>
+            </div>
+          </div>
+          <div class="setting-group">
+            <label>Daftar Nama Anggota (<span id="jumlahAnggota">0</span>)</label>
+            <form id="memberForm" class="inline-form">
+              <input type="text" id="newMemberName" placeholder="Tambah nama anggota baru..." required />
+              <button type="submit" class="btn-add">Tambah</button>
+            </form>
+            <div id="memberList" class="member-chips"></div>
+          </div>
+          <div class="setting-group">
+            <label for="newPinInput">Ganti PIN Bendahara (4–6 Digit)</label>
+            <div class="inline-form">
+              <input type="password" id="newPinInput" inputmode="numeric" maxlength="6" placeholder="Masukkan PIN baru..." />
+              <button type="button" id="savePinBtn" class="btn-add">Ubah PIN</button>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <section class="box">
+        <h2>1. Input Transaksi Kas</h2>
+        <form id="txForm">
+          <label for="tanggal">Tanggal Transaksi</label>
+          <input type="date" id="tanggal" required />
+          <label for="anggota">Nama Anggota / Sumber</label>
+          <select id="anggota" required></select>
+          <label for="tipe">Jenis Transaksi</label>
+          <select id="tipe">
+            <option value="masuk">Pemasukan (Iuran / Donasi)</option>
+            <option value="keluar">Pengeluaran (Acara / Operasional)</option>
+          </select>
+          <label for="kategori">Kategori</label>
+          <select id="kategori">
+            <option value="Iuran Kas">Iuran Kas Rutin</option>
+            <option value="Donasi/Sponsor">Donasi / Sponsor</option>
+            <option value="Kegiatan">Kegiatan / Acara</option>
+            <option value="Konsumsi">Konsumsi Rapat</option>
+            <option value="Perlengkapan">Perlengkapan & Inventaris</option>
+            <option value="Lainnya">Lainnya</option>
+          </select>
+          <label for="keterangan">Keterangan Detail</label>
+          <input type="text" id="keterangan" placeholder="Contoh: Iuran kas bulan Desember" required />
+          <label for="nominal">Nominal (Rp)</label>
+          <input type="number" id="nominal" placeholder="Contoh: 10000" min="1" required />
+          <button type="submit" class="btn-primary">Simpan Data</button>
+        </form>
+      </section>
+    </div>
+
+    <section class="box">
+      <h2>Laporan Kas & Iuran Bulanan</h2>
+      <div class="filter-bar">
+        <div><label for="filterBulan">Pilih Bulan</label><input type="month" id="filterBulan" /></div>
+        <div><label for="filterAnggota">Filter Anggota</label><select id="filterAnggota"><option value="">Semua Anggota</option></select></div>
+      </div>
+      <div class="action-bar">
+        <button type="button" id="resetFilter" class="btn-secondary">Semua Bulan</button>
+        <button type="button" id="toggleRekapBulan" class="btn-secondary">📅 Rekap Bulanan</button>
+        <button type="button" id="exportCsv" class="btn-secondary">Unduh CSV</button>
+      </div>
+      <div id="rekapBulanBox" style="display:none; margin:12px 0; padding:10px; background:#f9fafb; border-radius:8px;">
+        <h3 style="margin-top:0;">Ringkasan Kas Semua Bulan (Ketuk Bulan untuk Detail)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Bulan</th><th>Pemasukan</th><th>Pengeluaran</th><th>Selisih</th><th>Saldo Akhir</th></tr></thead>
+            <tbody id="rekapBulanBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div id="belumBayarBox" style="margin:12px 0; padding:12px; background:#fff1f2; border:1px solid #fecdd3; border-radius:8px; color:#881337;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <strong>⚠️ Belum Lunas / Belum Bayar (<span id="periodeBelumBayar">-</span>):</strong>
+          <button type="button" id="copyTunggakanBtn" class="btn-secondary" style="padding:4px 10px; font-size:12px;">📋 Salin Daftar WA</button>
+        </div>
+        <p id="listBelumBayar" style="margin:8px 0 0 0; font-size:14px; line-height:1.5;">Memuat data...</p>
+      </div>
+      <h3>Rekap Status Iuran (Target: <span id="labelTargetIuran">Rp 10.000</span>/bln)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Nama Anggota</th><th>Setoran Masuk</th><th>Kekurangan</th><th>Status</th></tr></thead>
+          <tbody id="rekapAnggotaBody"></tbody>
+        </table>
+      </div>
+      <h3>Rincian Buku Kas & Saldo Berjalan</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Tanggal</th><th>Anggota</th><th>Ket.</th><th>Masuk</th><th>Keluar</th><th>Saldo</th><th class="col-aksi" style="display:none;">Aksi</th></tr></thead>
+          <tbody id="txBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
