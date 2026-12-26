@@ -96,8 +96,8 @@ html, body {
 .filter-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .filter-label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; font-weight: 600; color: #57423E; text-transform: uppercase; letter-spacing: 0.03em; }
 .filter-input, .filter-select {
-  width: 100%; border-radius: 10px; border: 1px solid #DEC0BB;
-  background: #FFF8F6; color: #241917; padding: 8px 10px; font-size: 13px;
+  width: 100%; min-width: 0; max-width: 100%; border-radius: 10px; border: 1px solid #DEC0BB;
+  background: #FFF8F6; color: #241917; padding: 8px 10px; font-size: 13px; -webkit-appearance: none; appearance: none;
 }
 .filter-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .btn-secondary-soft {
@@ -167,7 +167,7 @@ html, body {
 .lock-icon { font-size: 36px; color: #983224; }
 
 .form-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: #57423E; }
-.form-input { width: 100%; border-radius: 12px; border: 1px solid #DEC0BB; background: #FFF8F6; color: #241917; padding: 10px 12px; font-size: 14px; }
+.form-input { width: 100%; min-width: 0; max-width: 100%; border-radius: 12px; border: 1px solid #DEC0BB; background: #FFF8F6; color: #241917; padding: 10px 12px; font-size: 14px; -webkit-appearance: none; appearance: none; }
 
 .bottom-nav {
   position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
@@ -210,4 +210,13 @@ td { font-size: 12px; padding: 8px; }
   nav, header, #globalFilterBar, .hapus, th:last-child, td:last-child { display: none !important; }
   .tab-panel { display: block !important; }
   body { background: #fff; }
+}
+
+.filter-grid > *, .form-field, .filter-actions > * { min-width: 0; }
+select.filter-select, select.form-input {
+  padding-right: 28px;
+  background-image: linear-gradient(45deg, transparent 50%, #57423E 50%), linear-gradient(135deg, #57423E 50%, transparent 50%);
+  background-position: calc(100% - 14px) calc(50% - 2px), calc(100% - 9px) calc(50% - 2px);
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
 }
