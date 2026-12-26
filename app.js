@@ -5,10 +5,63 @@ let pinBendahara = "123456", isAdmin = false, transactions = [], members = ["Kas
 const formatRupiah = (n) => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(n);
 const el = (id) => document.getElementById(id);
 
+function switchTab(tabId) {
+  document.querySelectorAll(".nav-item").forEach((btn) => {
+    const isActive = btn.dataset.tab === tabId;
+    btn.classList.toggle("active", isActive);
+    if (isActive && el("headerSubtitle")) {
+      el("headerSubtitle").textContent = btn.dataset.title || "Kas Krida Buana";
+    }
+  });
+  document.querySelectorAll(".tab-panel").forEach((panel) => {
+    panel.classList.toggle("active", panel.id === tabId);
+  });
+  const hideFilter = tabId === "tab-input" || tabId === "tab-pengaturan";
+  if (el("globalFilterBar")) {
+    el("globalFilterBar").style.display = hideFilter ? "none" : "flex";
+  }
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+document.querySelectorAll(".nav-item").forEach((btn) => {
+  btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+});
+
+document.querySelectorAll(".goto-btn").forEach((btn) => {
+  btn.addEventListener("click", () => switchTab(btn.dataset.goto));
+});
+
+document.querySelectorAll(".hero-quick-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    if (btn.dataset.tipe && el("tipe")) el("tipe").value = btn.dataset.tipe;
+    switchTab(btn.dataset.goto);
+  });
+});
+
+function promptLogin() {
+  const input = prompt("Masukkan PIN Bendahara:");
+  if (input === pinBendahara) {
+    sessionStorage.setItem("kb_auth", pinBendahara);
+    updateAuthUI();
+  } else if (input !== null) {
+    alert("PIN salah! Anda tetap dalam Mode Baca.");
+  }
+}
+
+document.querySelectorAll(".trigger-login-btn").forEach((btn) => {
+  btn.addEventListener("click", promptLogin);
+});
+
 function updateAuthUI() {
   isAdmin = sessionStorage.getItem("kb_auth") === pinBendahara;
-  el("adminArea").style.display = isAdmin ? "block" : "none";
-  el("authBtn").textContent = isAdmin ? "🔓 Mode Bendahara (Keluar)" : "🔒 Login Bendahara";
+  el("authIcon").textContent = isAdmin ? "lock_open" : "lock";
+  el("authText").textContent = isAdmin ? "Keluar" : "Login";
+
+  if (el("txForm")) el("txForm").style.display = isAdmin ? "flex" : "none";
+  if (el("inputLockedMsg")) el("inputLockedMsg").style.display = isAdmin ? "none" : "flex";
+  if (el("settingAdminContent")) el("settingAdminContent").style.display = isAdmin ? "flex" : "none";
+  if (el("settingLockedMsg")) el("settingLockedMsg").style.display = isAdmin ? "none" : "flex";
+
   document.querySelectorAll(".col-aksi").forEach((c) => (c.style.display = isAdmin ? "" : "none"));
   render();
 }
@@ -19,19 +72,14 @@ el("authBtn").onclick = () => {
     updateAuthUI();
     return;
   }
-  const input = prompt("Masukkan PIN Bendahara:");
-  if (input === pinBendahara) {
-    sessionStorage.setItem("kb_auth", pinBendahara);
-    updateAuthUI();
-  } else if (input !== null) {
-    alert("PIN salah! Anda tetap dalam Mode Baca.");
-  }
+  promptLogin();
 };
 
 const today = new Date(), yyyy = today.getFullYear(), mm = String(today.getMonth() + 1).padStart(2, "0"), dd = String(today.getDate()).padStart(2, "0");
 el("tanggal").value = `${yyyy}-${mm}-${dd}`;
 el("filterBulan").value = `${yyyy}-${mm}`;
-renderMembers(); updateAuthUI();
+renderMembers();
+updateAuthUI();
 
 async function fetchAllTransactions() {
   let allDocs = [], pageToken = "";
@@ -93,9 +141,14 @@ function renderMembers() {
   selFil.value = curFil;
   el("memberList").innerHTML = members.map((n) => `<span class="chip">${n} <button type="button" data-nama="${n}">×</button></span>`).join("");
 }
+
 function render() {
   const bulan = el("filterBulan").value, fNama = el("filterAnggota").value;
+  const searchQ = (el("memberSearchInput")?.value || "").trim().toLowerCase();
   el("labelTargetIuran").textContent = formatRupiah(targetIuran);
+  const labelPeriode = bulan || "Semua Bulan";
+  if (el("heroPeriodeLabel")) el("heroPeriodeLabel").textContent = labelPeriode;
+
   const sorted = [...transactions].sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.createdAt - b.createdAt);
   let saldo = 0;
   const withSaldo = sorted.map((t) => ({ ...t, saldoBerjalan: (saldo += t.tipe === "masuk" ? t.nominal : -t.nominal) }));
@@ -103,29 +156,64 @@ function render() {
   let masuk = 0, keluar = 0;
   const rekap = {};
   members.forEach((m) => { if (m !== "Kas Umum / Non-Anggota") rekap[m] = 0; });
+
   el("txBody").innerHTML = filtered.map((t) => {
     if (t.tipe === "masuk") { masuk += t.nominal; if (t.kategori === "Iuran Kas" && rekap[t.anggota] !== undefined) rekap[t.anggota] += t.nominal; } else keluar += t.nominal;
     const aksiTd = isAdmin ? `<td><button data-id="${t.id}" class="hapus">Hapus</button></td>` : "";
-    return `<tr><td>${t.tanggal}</td><td><strong>${t.anggota}</strong></td><td>${t.kategori} - ${t.keterangan}</td><td>${t.tipe === "masuk" ? formatRupiah(t.nominal) : "-"}</td><td>${t.tipe === "keluar" ? formatRupiah(t.nominal) : "-"}</td><td><strong>${formatRupiah(t.saldoBerjalan)}</strong></td>${aksiTd}</tr>`;
+    return `<tr><td>${t.tanggal}</td><td><strong>${t.anggota}</strong></td><td>${t.kategori} - ${t.keterangan}</td><td class="text-in">${t.tipe === "masuk" ? formatRupiah(t.nominal) : "-"}</td><td class="text-out">${t.tipe === "keluar" ? formatRupiah(t.nominal) : "-"}</td><td><strong>${formatRupiah(t.saldoBerjalan)}</strong></td>${aksiTd}</tr>`;
   }).join("");
+
   const belumList = [];
-  el("rekapAnggotaBody").innerHTML = Object.entries(rekap).filter(([n]) => !fNama || n === fNama).map(([n, setor]) => {
-    const kurang = Math.max(0, targetIuran - setor);
-    if (kurang > 0) belumList.push(setor > 0 ? `${n} (kurang ${formatRupiah(kurang)})` : `${n} (belum setor)`);
-    const badge = setor >= targetIuran ? `<span class="badge-lunas">Lunas</span>` : setor > 0 ? `<span class="badge-kurang">Kurang ${formatRupiah(kurang)}</span>` : `<span class="badge-belum">Belum Setor</span>`;
-    return `<tr><td><strong>${n}</strong></td><td>${formatRupiah(setor)}</td><td>${formatRupiah(kurang)}</td><td>${badge}</td></tr>`;
-  }).join("");
-  const labelPeriode = bulan || "Semua Bulan";
+  let totalAnggota = 0, lunasCount = 0, totalKurang = 0;
+  el("rekapAnggotaBody").innerHTML = Object.entries(rekap)
+    .filter(([n]) => (!fNama || n === fNama) && (!searchQ || n.toLowerCase().includes(searchQ)))
+    .map(([n, setor]) => {
+      totalAnggota++;
+      const kurang = Math.max(0, targetIuran - setor);
+      totalKurang += kurang;
+      if (kurang === 0) lunasCount++;
+      if (kurang > 0) belumList.push(setor > 0 ? `${n} (kurang ${formatRupiah(kurang)})` : `${n} (belum setor)`);
+      const badge = setor >= targetIuran ? `<span class="badge-lunas">Lunas</span>` : setor > 0 ? `<span class="badge-kurang">Kurang ${formatRupiah(kurang)}</span>` : `<span class="badge-belum">Belum Setor</span>`;
+      return `<tr><td><strong>${n}</strong></td><td>${formatRupiah(setor)}</td><td>${formatRupiah(kurang)}</td><td>${badge}</td></tr>`;
+    }).join("");
+
+  const pct = totalAnggota > 0 ? Math.round((lunasCount / totalAnggota) * 100) : 0;
+  if (el("progressPercent")) el("progressPercent").textContent = `${pct}%`;
+  if (el("progressBar")) el("progressBar").style.width = `${pct}%`;
+  if (el("progressSubText")) el("progressSubText").textContent = `${lunasCount} dari ${totalAnggota} anggota lunas (Target ${formatRupiah(targetIuran)})`;
+  if (el("heroSubText")) el("heroSubText").textContent = `${lunasCount} dari ${totalAnggota} anggota lunas periode ini`;
+  if (el("iuranCountSummary")) el("iuranCountSummary").textContent = `${lunasCount} / ${totalAnggota} Lunas`;
+  if (el("iuranKurangSummary")) el("iuranKurangSummary").textContent = `Kurang ${formatRupiah(totalKurang)}`;
+
   el("periodeBelumBayar").textContent = labelPeriode;
   if (belumList.length === 0) {
-    el("belumBayarBox").style.background = "#ecfdf5"; el("belumBayarBox").style.borderColor = "#a7f3d0"; el("belumBayarBox").style.color = "#065f46";
-    el("listBelumBayar").innerHTML = "✅ Semua anggota sudah lunas pada periode ini!"; el("copyTunggakanBtn").style.display = "none";
+    el("belumBayarBox").className = "alert-box alert-ok";
+    el("alertTitle").textContent = "✅ Semua Anggota Lunas";
+    el("listBelumBayar").innerHTML = "Semua anggota sudah lunas pada periode ini!";
+    el("copyTunggakanBtn").style.display = "none";
+    if (el("belumBadgeCount")) {
+      el("belumBadgeCount").className = "badge-lunas";
+      el("belumBadgeCount").textContent = "Semua lunas";
+    }
   } else {
-    el("belumBayarBox").style.background = "#fff1f2"; el("belumBayarBox").style.borderColor = "#fecdd3"; el("belumBayarBox").style.color = "#881337";
-    el("listBelumBayar").innerHTML = belumList.map((item, i) => `${i + 1}. ${item}`).join("<br>"); el("copyTunggakanBtn").style.display = "inline-block";
+    el("belumBayarBox").className = "alert-box alert-err";
+    el("alertTitle").textContent = "⚠️ Belum Lunas / Belum Bayar";
+    el("listBelumBayar").innerHTML = belumList.map((item, i) => `${i + 1}. ${item}`).join("<br>");
+    el("copyTunggakanBtn").style.display = "inline-flex";
+    if (el("belumBadgeCount")) {
+      el("belumBadgeCount").className = "badge-kurang";
+      el("belumBadgeCount").textContent = `${belumList.length} belum lunas`;
+    }
     teksWaTunggakan = `*Info Kas Krida Buana (${labelPeriode})*\nTarget: ${formatRupiah(targetIuran)}\n\nBelum lunas:\n` + belumList.map((item, i) => `${i + 1}. ${item}`).join("\n");
   }
-  el("totalMasuk").textContent = formatRupiah(masuk); el("totalKeluar").textContent = formatRupiah(keluar); el("saldoAkhir").textContent = formatRupiah(masuk - keluar);
+
+  const saldoAkhir = masuk - keluar;
+  el("totalMasuk").textContent = formatRupiah(masuk);
+  el("totalKeluar").textContent = formatRupiah(keluar);
+  el("saldoAkhir").textContent = formatRupiah(saldoAkhir);
+  if (el("ledgerMasuk")) el("ledgerMasuk").textContent = `+${formatRupiah(masuk)}`;
+  if (el("ledgerKeluar")) el("ledgerKeluar").textContent = `-${formatRupiah(keluar)}`;
+  if (el("ledgerSaldo")) el("ledgerSaldo").textContent = formatRupiah(saldoAkhir);
 }
 
 function renderRekapBulan() {
@@ -141,13 +229,13 @@ function renderRekapBulan() {
   let saldoKumulatif = 0;
   el("rekapBulanBody").innerHTML = daftarBulan.map((bln) => {
     const d = perBulan[bln], selisih = d.masuk - d.keluar; saldoKumulatif += selisih;
-    return `<tr><td><button type="button" class="btn-secondary" style="padding:4px 8px;" onclick="pilihBulan('${bln}')">${bln}</button></td><td>${formatRupiah(d.masuk)}</td><td>${formatRupiah(d.keluar)}</td><td>${formatRupiah(selisih)}</td><td><strong>${formatRupiah(saldoKumulatif)}</strong></td></tr>`;
+    return `<tr><td><button type="button" class="btn-soft-primary" onclick="pilihBulan('${bln}')">${bln}</button></td><td>${formatRupiah(d.masuk)}</td><td>${formatRupiah(d.keluar)}</td><td>${formatRupiah(selisih)}</td><td><strong>${formatRupiah(saldoKumulatif)}</strong></td></tr>`;
   }).reverse().join("");
 }
 
-window.pilihBulan = (bln) => { el("filterBulan").value = bln; render(); };
+window.pilihBulan = (bln) => { el("filterBulan").value = bln; render(); switchTab("tab-bukukas"); };
 el("copyTunggakanBtn").onclick = () => { navigator.clipboard.writeText(teksWaTunggakan); alert("Daftar disalin! Silakan paste di WhatsApp."); };
-el("toggleRekapBulan").onclick = () => { const box = el("rekapBulanBox"), buka = box.style.display === "none"; box.style.display = buka ? "block" : "none"; if (buka) renderRekapBulan(); };
+el("toggleRekapBulan").onclick = () => { const box = el("rekapBulanBox"), buka = box.style.display === "none"; box.style.display = buka ? "block" : "none"; el("toggleRekapBulan").textContent = buka ? "Tutup" : "Tampilkan"; if (buka) renderRekapBulan(); };
 el("saveTargetBtn").onclick = async () => { if (!isAdmin) return; targetIuran = Number(el("targetIuranInput").value) || 0; render(); await saveSettings(); alert("Target tersimpan!"); };
 el("savePinBtn").onclick = async () => {
   if (!isAdmin) return;
@@ -166,11 +254,12 @@ el("txForm").onsubmit = async (e) => {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ fields: { createdAt: { integerValue: String(Date.now()) }, tanggal: { stringValue: el("tanggal").value }, anggota: { stringValue: el("anggota").value }, tipe: { stringValue: el("tipe").value }, kategori: { stringValue: el("kategori").value }, keterangan: { stringValue: el("keterangan").value.trim() }, nominal: { integerValue: String(Number(el("nominal").value)) } } })
     });
-    el("keterangan").value = ""; el("nominal").value = ""; await syncFromCloud();
+    el("keterangan").value = ""; el("nominal").value = ""; await syncFromCloud(); alert("Transaksi berhasil disimpan!");
   } finally { btn.disabled = false; btn.textContent = "Simpan Data"; }
 };
 el("txBody").onclick = async (e) => { if (e.target.classList.contains("hapus")) { if (!isAdmin || !confirm("Hapus transaksi ini?")) return; e.target.disabled = true; e.target.textContent = "..."; await fetch(`${BASE_URL}/transaksi/${e.target.dataset.id}`, { method: "DELETE" }); await syncFromCloud(); } };
 el("filterBulan").onchange = render; el("filterAnggota").onchange = render;
+if (el("memberSearchInput")) el("memberSearchInput").oninput = render;
 el("resetFilter").onclick = () => { el("filterBulan").value = ""; el("filterAnggota").value = ""; render(); };
 el("exportCsv").onclick = () => {
   const bulan = el("filterBulan").value || "semua", rows = [["Tanggal", "Anggota", "Tipe", "Kategori", "Keterangan", "Nominal"]];
